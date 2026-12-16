@@ -96,6 +96,7 @@ def test_confirmed_model_shows_the_battery(tmp_path: Path) -> None:
     env = Env(tmp_path, model="AirPods-Pro-2")
     (item,) = env.host.card_items()
     assert item["title"] == "AirPods Pro 2" and item["subtitle"].startswith("Not nearby")
+    assert "glance" not in item  # nothing for BlueFerry's header without a level
     before = env.host.card_changed
     env.bus.advert(ADDRESS_PATH, THEENGS["pro2_both_charging_left_90"], rssi=-55)
     assert env.host.card_changed == before + 1 and env.changed >= 1
@@ -104,6 +105,8 @@ def test_confirmed_model_shows_the_battery(tmp_path: Path) -> None:
     assert items["m2014"]["subtitle"] == (
         "Left 90 % (charging) · Right 100 % (charging) · Case 70 % · case open"
     )
+    # BlueFerry's header gets the emptier pod; the case stays in the line.
+    assert items["m2014"]["glance"] == "90 %"
     assert env.service.status() == {
         "state": "ok", "detail": "Scanning passively for AirPods Pro 2",
     }

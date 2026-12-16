@@ -29,7 +29,7 @@ from blueferry.plugin_api.surfaces import CardItem
 from blueferry_airpods.bluez import BluezWatcher, Sighting
 from blueferry_airpods.i18n import t
 from blueferry_airpods.matching import FRESH, Reading, Tracker, wanted_models
-from blueferry_airpods.proximity import MODELS, Battery, Pod, model_name
+from blueferry_airpods.proximity import MODELS, Battery, Pod, Proximity, model_name
 from blueferry_airpods.settings import (
     NEARBY_MAX,
     NEARBY_MIN,
@@ -75,6 +75,25 @@ def percent_text(battery: Battery | None) -> str:
     if battery is None or battery.percent is None:
         return "–"
     return f"{battery.percent} %"
+
+
+def glance(proximity: Proximity) -> str:
+    """The level for BlueFerry's window header: the emptier pod ("80 %"),
+    "" while no pod reports one. The case is left out; it is in the line."""
+    levels = [pod.percent for pod in (proximity.left, proximity.right)
+              if pod is not None and pod.percent is not None]
+    return f"{min(levels)} %" if levels else ""
+
+
+def _with_glance(item: CardItem, proximity: Proximity) -> dict[str, object]:
+    """The item as BlueFerry gets it, with the ``glance`` key of plugin API
+    1.7 when a pod has a level. Sent as a plain dict so the plugin keeps
+    working with the 1.6 library; hosts before 1.7 ignore the key."""
+    data = item.to_dict()
+    text = glance(proximity)
+    if text:
+        data["glance"] = text
+    return data
 
 
 def battery_json(battery: Battery | None) -> dict[str, object] | None:
@@ -200,7 +219,7 @@ class AirPodsService(CardService):
 
     # ---- card (worker thread) ---------------------------------------------------------
 
-    def card_items(self) -> list[CardItem]:
+    def card_items(self) -> list[CardItem | dict[str, object]]:
         with self._lock:
             state, error, wanted = self._state, self._settings_error, self.tracker.wanted
         if error:
@@ -223,8 +242,11 @@ class AirPodsService(CardService):
                                       "audio-headphones", subtitle))
             for reading in found:
                 model = reading.proximity.model_id
-                items.append(CardItem(f"m{model:04x}", model_name(model), "audio-headphones",
-                                      self._subtitle(reading, now)))
+                items.append(_with_glance(
+                    CardItem(f"m{model:04x}", model_name(model), "audio-headphones",
+                             self._subtitle(reading, now)),
+                    reading.proximity,
+                ))
         items = items[:8]
         if state == "listening" and len(items) < 8:
             items.append(CardItem("listening", t("listening_title"), "dialog-information",
