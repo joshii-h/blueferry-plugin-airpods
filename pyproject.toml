@@ -36,7 +36,7 @@ blueferry-airpods = "blueferry_airpods.__main__:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-"blueferry_airpods" = ["*.plugin"]
+"blueferry_airpods" = ["*.plugin", "icons/*.svg"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

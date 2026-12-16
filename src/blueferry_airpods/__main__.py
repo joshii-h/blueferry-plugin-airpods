@@ -97,7 +97,9 @@ def setup(args: argparse.Namespace, store: SettingsStore | None = None) -> int:
     except (SettingsError, OSError) as error:
         print(f"Could not store the settings: {error}", file=sys.stderr)
         return 1
-    for path in install_activation():
+    from blueferry_airpods import icons
+
+    for path in [*install_activation(), *icons.install()]:
         print(f"Installed {path}")
     print("Done. BlueFerry's phone card shows the battery when the AirPods are near.")
     return 0
@@ -220,8 +222,10 @@ def main(argv: list[str] | None = None) -> int:
     except ManifestError as error:
         print(error, file=sys.stderr)
         return 1
+    from blueferry_airpods import icons
     from blueferry_airpods.service import AirPodsService
 
+    icons.install()
     return run(lambda bus: AirPodsService(manifest, bus).start())
 
 

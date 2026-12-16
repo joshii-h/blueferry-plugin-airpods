@@ -26,6 +26,7 @@ from blueferry.plugin_api.manifest import PluginManifest
 from blueferry.plugin_api.service import CardService, PluginCallError
 from blueferry.plugin_api.surfaces import CardItem
 
+from blueferry_airpods import icons
 from blueferry_airpods.bluez import BluezWatcher, Sighting
 from blueferry_airpods.i18n import t
 from blueferry_airpods.matching import FRESH, Reading, Tracker, wanted_models
@@ -83,6 +84,13 @@ def glance(proximity: Proximity) -> str:
     levels = [pod.percent for pod in (proximity.left, proximity.right)
               if pod is not None and pod.percent is not None]
     return f"{min(levels)} %" if levels else ""
+
+
+def charging(proximity: Proximity) -> bool:
+    """Whether a pod charges. The case on a cable does not count: the header
+    shows the pods' level, and they may be in the ears meanwhile."""
+    return any(pod is not None and pod.percent is not None and pod.charging
+               for pod in (proximity.left, proximity.right))
 
 
 def _with_glance(item: CardItem, proximity: Proximity) -> dict[str, object]:
@@ -243,7 +251,8 @@ class AirPodsService(CardService):
             for reading in found:
                 model = reading.proximity.model_id
                 items.append(_with_glance(
-                    CardItem(f"m{model:04x}", model_name(model), "audio-headphones",
+                    CardItem(f"m{model:04x}", model_name(model),
+                             icons.item_icon(charging(reading.proximity)),
                              self._subtitle(reading, now)),
                     reading.proximity,
                 ))

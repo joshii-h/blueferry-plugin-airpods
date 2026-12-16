@@ -2,6 +2,14 @@
 
 All notable changes to blueferry-plugin-airpods.
 
+## Unreleased
+
+- The card item carries a `glance` (plugin API 1.7): BlueFerry's header shows
+  the emptier pod's level next to the iPhone's battery. Older BlueFerry
+  releases ignore it.
+- While a pod charges, the item's icon is headphones with a bolt. The plugin
+  installs that icon into the user's `hicolor` theme at start-up.
+
 ## 0.1.1 (2026-11-02)
 
 - Takes `blueferry-plugin-api` 1.6.0 from the official repository
